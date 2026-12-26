@@ -1,7 +1,7 @@
 {
   "name": "shipcheckit",
   "version": "0.5.1",
-  "description": "Catch common website launch mistakes before your users do. A practical pre-launch checker for SEO, accessibility, performance, analytics, and security.",
+  "description": "Pre-launch website checks for SEO, accessibility, performance, security, ecommerce and duplicate analytics tags. Export offline HTML, Markdown or JSON.",
   "type": "module",
   "license": "MIT",
   "author": "Alexander Kolovsky",
@@ -27,7 +27,11 @@
     "pre-launch",
     "ga4",
     "gtm",
-    "ci"
+    "ci",
+    "ecommerce",
+    "meta-pixel",
+    "html-report",
+    "google-tag-manager"
   ],
   "bin": {
     "shipcheck": "dist/cli.js",
@@ -65,6 +69,8 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
     "cheerio": "^1.0.0",
     "commander": "^12.1.0",
     "picocolors": "^1.1.1"

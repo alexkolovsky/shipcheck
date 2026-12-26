@@ -45,3 +45,26 @@ describe('reporters', () => {
     expect(plain.includes(ESC)).toBe(false);
   });
 });
+
+it('escapes hostile fields, prioritizes errors and preserves report order', async () => {
+  const { renderHtml } = await import('../src/index');
+  const report = await buildReport();
+  const hostile = '</title><script>alert("x")</script>&\'';
+  report.target = hostile;
+  report.results[0] = {
+    ...report.results[0],
+    title: hostile,
+    description: hostile,
+    evidence: hostile,
+    selector: hostile,
+    suggestion: hostile,
+    id: hostile,
+  };
+  const snapshot = structuredClone(report);
+  const html = renderHtml(report);
+  expect(html).not.toContain(hostile);
+  expect(html).toContain('&lt;/title&gt;&lt;script&gt;');
+  expect(html.match(/<script>/g)).toHaveLength(1);
+  expect(html.indexOf('class="error"')).toBeLessThan(html.indexOf('class="warning"'));
+  expect(report).toEqual(snapshot);
+});

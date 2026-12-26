@@ -78,13 +78,19 @@ export function renderTerminal(report: ShipCheckReport, options: { color?: boole
   const { errors, warnings, info, passes } = report.summary;
   const summary = [
     pc.green(`${passes} passed`),
-    pc.red(`${errors} errors`),
-    pc.yellow(`${warnings} warnings`),
+    pc.red(`${errors} error${errors === 1 ? '' : 's'}`),
+    pc.yellow(`${warnings} warning${warnings === 1 ? '' : 's'}`),
     pc.cyan(`${info} info`),
   ].join(pc.dim(' · '));
   lines.push(summary);
   lines.push(pc.bold(scoreColor(report.score)(`Score: ${report.score}/100`)));
 
+  const first = ['error', 'warning', 'info']
+    .map((level) => report.issues.find((issue) => issue.severity === level && issue.suggestion))
+    .find(Boolean);
+  if (first) lines.push(`Next: ${first.suggestion} (${first.id})`);
+  if (byCategory.has('analytics'))
+    lines.push('Tag markup only. Confirm event delivery with a test order.');
   const output = lines.join('\n');
   return options.color === false ? stripAnsi(output) : output;
 }

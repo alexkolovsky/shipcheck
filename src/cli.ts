@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { Command } from 'commander';
 import pc from 'picocolors';
 import { loadUserConfig, resolveConfig } from './config/load-config.js';
+import { renderHtml } from './reporters/html.js';
 import { renderJson } from './reporters/json.js';
 import { renderMarkdown } from './reporters/markdown.js';
 import { renderTerminal } from './reporters/terminal.js';
@@ -16,7 +17,7 @@ import { VERSION } from './version.js';
 
 interface CliOptions {
   json?: boolean;
-  report: string;
+  report?: string;
   output?: string;
   ecommerce?: boolean;
   failOn?: string;
@@ -46,13 +47,29 @@ function computeExitCode(report: ShipCheckReport, failOn?: string, minScore?: nu
 async function main(target: string, options: CliOptions): Promise<void> {
   const logger = createLogger(Boolean(options.verbose));
 
-  const reportType = options.json ? 'json' : options.report;
-  if (!['terminal', 'json', 'markdown'].includes(reportType)) {
-    logger.error(`Unknown report type: ${reportType} (use terminal, json, or markdown)`);
+  if (!target.trim() || (options.output !== undefined && !options.output.trim()))
+    throw new Error('Expected a non-empty target and output path');
+  if (options.json && options.report !== undefined && options.report !== 'json')
+    throw new Error('Use --json or --report <type> for a single output format');
+  if (
+    options.timeout !== undefined &&
+    (!Number.isSafeInteger(options.timeout) || options.timeout < 1 || options.timeout > 2147483647)
+  )
+    throw new Error('Invalid --timeout: expected 1–2147483647 ms');
+  if (
+    options.maxPages !== undefined &&
+    (!Number.isSafeInteger(options.maxPages) || options.maxPages < 1)
+  )
+    throw new Error('Invalid --max-pages: expected a positive integer');
+  if ((options.maxPages ?? 1) > 1)
+    process.stderr.write('Crawl mode is reserved. Only one page will be scanned.\n');
+  const reportType = options.json ? 'json' : (options.report ?? 'terminal');
+  if (!['terminal', 'json', 'markdown', 'html'].includes(reportType)) {
+    logger.error(`Unknown report type: ${reportType} (use terminal, json, markdown, or html)`);
     process.exitCode = 1;
     return;
   }
-  if (options.failOn && !['warning', 'error'].includes(options.failOn)) {
+  if (options.failOn !== undefined && !['warning', 'error'].includes(options.failOn)) {
     logger.error(`Unknown --fail-on level: ${options.failOn} (use warning or error)`);
     process.exitCode = 1;
     return;
@@ -66,8 +83,7 @@ async function main(target: string, options: CliOptions): Promise<void> {
     return;
   }
   if (
-    options.rendered &&
-    options.waitUntil &&
+    options.waitUntil !== undefined &&
     !WAIT_EVENTS.includes(options.waitUntil as (typeof WAIT_EVENTS)[number])
   ) {
     logger.error(`Unknown --wait-until: ${options.waitUntil} (use ${WAIT_EVENTS.join(', ')})`);
@@ -81,10 +97,9 @@ async function main(target: string, options: CliOptions): Promise<void> {
       ecommerce: options.ecommerce ? true : undefined,
       timeoutMs: options.timeout,
       rendered: options.rendered ? true : undefined,
-      renderWaitUntil:
-        options.rendered && options.waitUntil
-          ? (options.waitUntil as (typeof WAIT_EVENTS)[number])
-          : undefined,
+      renderWaitUntil: options.waitUntil
+        ? (options.waitUntil as (typeof WAIT_EVENTS)[number])
+        : undefined,
       userAgent: options.userAgent,
     });
 
@@ -99,11 +114,13 @@ async function main(target: string, options: CliOptions): Promise<void> {
     const report = await runChecks(context);
 
     const output =
-      reportType === 'json'
-        ? renderJson(report)
-        : reportType === 'markdown'
-          ? renderMarkdown(report)
-          : renderTerminal(report, { color: !options.output });
+      reportType === 'html'
+        ? renderHtml(report)
+        : reportType === 'json'
+          ? renderJson(report)
+          : reportType === 'markdown'
+            ? renderMarkdown(report)
+            : renderTerminal(report, { color: !options.output });
 
     if (options.output) {
       const contents = output.endsWith('\n') ? output : `${output}\n`;
@@ -116,6 +133,13 @@ async function main(target: string, options: CliOptions): Promise<void> {
     }
 
     process.exitCode = computeExitCode(report, options.failOn, options.minScore);
+    if (process.exitCode && (options.output || reportType === 'terminal')) {
+      const failed =
+        options.minScore !== undefined && report.score < options.minScore
+          ? `score ${report.score} below ${options.minScore}`
+          : `findings at or above ${options.failOn}`;
+      logger.error(`CI gate failed: ${failed}`);
+    }
   } catch (error) {
     logger.error((error as Error).message);
     if (options.verbose) console.error(error);
@@ -125,23 +149,24 @@ async function main(target: string, options: CliOptions): Promise<void> {
 
 const program = new Command();
 program
+  .allowExcessArguments(false)
   .name('shipcheck')
   .description('Catch common website launch mistakes before your users do.')
   .version(VERSION, '-v, --version')
   .argument('<target>', 'URL or local directory/file to scan')
   .option('--json', 'Output a JSON report (shorthand for --report json)')
-  .option('--report <type>', 'Report type: terminal, json, or markdown', 'terminal')
+  .option('--report <type>', 'Report type: terminal, json, markdown, or html (default terminal)')
   .option('--output <path>', 'Write the report to a file instead of stdout')
   .option('--ecommerce', 'Enable e-commerce product checks')
   .option('--fail-on <level>', 'Exit 1 when issues at this level exist: warning | error')
   .option('--min-score <n>', 'Exit 1 when the score is below this number (0-100)', (value) =>
-    Number.parseInt(value, 10),
+    /^\d+$/.test(value) ? Number(value) : NaN,
   )
   .option('--timeout <ms>', 'Per-request network timeout in ms', (value) =>
-    Number.parseInt(value, 10),
+    /^\d+$/.test(value) ? Number(value) : NaN,
   )
   .option('--max-pages <n>', 'Reserved for future crawl mode', (value) =>
-    Number.parseInt(value, 10),
+    /^\d+$/.test(value) ? Number(value) : NaN,
   )
   .option('--config <path>', 'Path to a shipcheck config file')
   .option(
@@ -151,7 +176,6 @@ program
   .option(
     '--wait-until <event>',
     'With --rendered: navigation wait (load, domcontentloaded, networkidle, commit)',
-    'load',
   )
   .option(
     '--user-agent <string>',

@@ -7,6 +7,7 @@ import type { ResolvedConfig } from '../types/config.js';
 import type { PageAsset, ShipCheckContext } from '../types/context.js';
 import type { Logger } from '../utils/logger.js';
 import { isHttpUrl } from '../utils/url.js';
+import { parseSitemapDirectives } from './collect-page.js';
 import { collectAssetRefs } from './collect-assets.js';
 
 export interface ScanLocalOptions {
@@ -81,6 +82,9 @@ export async function scanLocal(
   const robotsPath = path.join(baseDir, 'robots.txt');
   const sitemapPath = path.join(baseDir, 'sitemap.xml');
 
+  const declared = existsSync(robotsPath)
+    ? parseSitemapDirectives(await readFile(robotsPath, 'utf8').catch(() => ''))[0]
+    : undefined;
   return {
     url: htmlFile,
     finalUrl: fileUrl,
@@ -92,7 +96,10 @@ export async function scanLocal(
     source: 'local',
     rendered: false,
     robotsTxt: { exists: existsSync(robotsPath), url: pathToFileURL(robotsPath).toString() },
-    sitemapXml: { exists: existsSync(sitemapPath), url: pathToFileURL(sitemapPath).toString() },
+    sitemapXml: {
+      exists: Boolean(declared) || existsSync(sitemapPath),
+      url: declared ?? pathToFileURL(sitemapPath).toString(),
+    },
     config: options.config,
   };
 }

@@ -57,7 +57,7 @@ src/
   runner.ts         # runs rules, applies config, builds the report
   scanner/          # fetch URL / read local files → ShipCheckContext
   checks/           # one file per category; each exports an array of rules
-  reporters/        # terminal / json / markdown
+  reporters/        # terminal / JSON / Markdown / standalone HTML
   config/           # defaults + config-file loading
   types/            # shared types (issue, rule, context, config, report)
 tests/              # Vitest specs + HTML fixtures
@@ -124,8 +124,7 @@ severity overrides — so treat them like a contract:
 - **`info`** — a suggestion or a low-confidence signal.
 - **`pass`** — the check ran and everything's fine.
 
-Remember the static-analysis limits: ShipCheck sees page _source_, not the
-rendered DOM. Word findings so they don't over-claim (e.g. "no duplicate GA4 _in
+Remember the static-analysis limits: ShipCheck sees source by default and a DOM snapshot with `--rendered`. Neither confirms delivery. Word findings so they don't over-claim (e.g. "no duplicate GA4 _in
 the page source_").
 
 ## Commit messages

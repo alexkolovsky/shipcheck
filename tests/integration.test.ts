@@ -50,3 +50,9 @@ describe('config: ignore + severity overrides', () => {
     expect(byId.get('security.csp.missing')?.severity).toBe('error');
   });
 });
+it('respects a local robots sitemap directive without making a request', async () => {
+  const ctx = await scanLocal(fileURLToPath(new URL('./fixtures/sitemap', import.meta.url)), {
+    config: config(),
+  });
+  expect(ctx.sitemapXml).toEqual({ exists: true, url: 'https://store.example/catalog.xml' });
+});

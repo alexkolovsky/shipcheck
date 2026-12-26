@@ -53,3 +53,15 @@ describe('E-commerce checks', () => {
     expect(byId(results, 'ecommerce.render_hint')).toBeUndefined();
   });
 });
+
+it('accepts zero prices and skips the cart control for sold-out offers', async () => {
+  const html = productHtml
+    .replace('"89.99"', '0')
+    .replace('InStock', 'OutOfStock')
+    .replace(/<button.*button>/, '')
+    .replace('"USD"', '""');
+  const results = await runRules(ecommerceRules, makeContext({ html }));
+  expect(byId(results, 'ecommerce.product_price.present')).toBeDefined();
+  expect(byId(results, 'ecommerce.price_currency.missing')?.status).toBe('warning');
+  expect(byId(results, 'ecommerce.add_to_cart.missing')).toBeUndefined();
+});

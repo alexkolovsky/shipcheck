@@ -88,7 +88,7 @@ Rule IDs are listed in [`checks.md`](checks.md).
 
 ### `ignore`
 
-A list of **rule IDs** or **category names** (`seo`, `accessibility`,
+A list of **rule IDs** or **category names** (`http`, `seo`, `accessibility`,
 `performance`, `analytics`, `security`, `ecommerce`) to suppress. Ignored
 results are dropped before scoring, so they don't affect the final score.
 
