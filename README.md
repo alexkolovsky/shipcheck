@@ -10,7 +10,7 @@ Use Node.js 20+ and the npm package **`shipcheckit`**. It installs both `shipche
 
 ![ShipCheck HTML report showing two GA4 loaders and one config call](docs/report.png)
 
-[Mobile view](docs/mobile.png) · [Rule reference](docs/checks.md) · [Configuration](docs/configuration.md) · [CI examples](docs/github-action.md)
+[Mobile view](docs/mobile.png) · [Rule reference](docs/checks.md) · [Configuration](docs/configuration.md) · [CI examples](docs/github-action.md) · [Markdown sample](examples/ecommerce-report.md)
 
 ## Try the report
 
@@ -105,6 +105,8 @@ const json = renderJson(report);
 | How does a page perform in a browser audit?                   | [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview)            |
 | How can I automate dedicated accessibility tests?             | [axe-core](https://github.com/dequelabs/axe-core)                              |
 | Which Google tags fired during my test session?               | [Tag Assistant](https://support.google.com/tagassistant/answer/10039345?hl=en) |
+
+Already have test orders and event payloads? [Checkout Inspector](https://github.com/alexkolovsky/checkout-inspector) compares them locally.
 
 ## Contributing
 

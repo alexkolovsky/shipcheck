@@ -50,6 +50,21 @@ jobs:
     path: shipcheck-report.md
 ```
 
+## Keep the HTML report on gate failure
+
+With a release that includes HTML support installed as a dev dependency, run
+these steps after your build. Use a trusted target and review artifacts for
+private URLs and evidence before sharing.
+
+```yaml
+- run: npx shipcheckit ./dist --report html --output launch.html --fail-on error
+- uses: actions/upload-artifact@v4
+  if: always()
+  with:
+    name: launch-review
+    path: launch.html
+```
+
 ## Post the report as a PR comment
 
 Combine the Markdown output with a comment action, for example

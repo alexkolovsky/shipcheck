@@ -7,8 +7,8 @@ body:
     attributes:
       value: |
         Thanks for filing a bug! A small reproducer (a URL, or a snippet of HTML)
-        helps enormously. ShipCheck reads static HTML — if the page relies on
-        client-side rendering, please mention that.
+        helps enormously. Mention whether you used --rendered and remove
+        private URLs, tokens and customer details.
   - type: textarea
     id: what-happened
     attributes:
@@ -49,7 +49,7 @@ body:
     attributes:
       label: ShipCheck version
       description: Output of `shipcheck --version`.
-      placeholder: 0.1.1
+      placeholder: 0.5.1
     validations:
       required: true
   - type: input
