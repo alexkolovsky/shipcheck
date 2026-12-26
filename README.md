@@ -14,7 +14,13 @@ Use Node.js 20+ and the npm package **`shipcheckit`**. It installs both `shipche
 
 ## Try the report
 
-HTML is in the current source and has not shipped in npm 0.5.1. From a checkout of this version, run
+HTML reports are available from version 0.6.0.
+
+```sh
+npx shipcheckit@0.6.0 https://example.com --report html --output report.html
+```
+
+To reproduce the product example from a source checkout, run
 
 ```sh
 npm ci
@@ -57,7 +63,7 @@ npx shipcheckit ./dist/products/journal.html --ecommerce --json
 npx shipcheckit https://example.com --report markdown --output review.md
 ```
 
-With the HTML-capable version installed, use `shipcheck https://example.com --report html --output report.html`. Review URLs, local paths and evidence before sharing any report.
+With the CLI installed, use `shipcheck https://example.com --report html --output report.html`. Review URLs, local paths and evidence before sharing any report.
 
 - **Before deployment** check one HTML file or a directory's `index.html`. Local scans stay offline. Use `--ecommerce` on a product detail page to inspect Product JSON-LD, name, price, currency, availability, images and cart controls.
 - **On staging** check the HTTP response, HTTPS, security headers, metadata, crawl directives, accessible names, image sizes and script weight. `--no-probe-assets` skips asset sizing. Use `--timeout 15000`, `--user-agent` and `--verbose` to diagnose network differences.

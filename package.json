@@ -1,6 +1,6 @@
 {
   "name": "shipcheckit",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Pre-launch website checks for SEO, accessibility, performance, security, ecommerce and duplicate analytics tags. Export offline HTML, Markdown or JSON.",
   "type": "module",
   "license": "MIT",
