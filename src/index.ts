@@ -32,6 +32,7 @@ export {
 export { defaultConfig, defaultThresholds } from './config/default-config.js';
 export { loadUserConfig, resolveConfig } from './config/load-config.js';
 
+export { renderHtml } from './reporters/html.js';
 export { renderTerminal } from './reporters/terminal.js';
 export { renderJson, toJsonReport } from './reporters/json.js';
 export { renderMarkdown } from './reporters/markdown.js';

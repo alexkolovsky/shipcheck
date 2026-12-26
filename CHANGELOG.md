@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Standalone HTML via `--report html` and `renderHtml`, with filters, evidence, print styles and a prioritized checklist.
+- Product offer currency checks, terminal next steps and CI gate explanations.
+
+### Fixed
+
+- Parse literal analytics calls and match exact Google loader IDs. Ignore documentation examples, inert scripts and GTM's own inserted loader in rendered mode.
+- Accept free products, skip the missing cart control when all offers are unavailable and recognize sitemap declarations in local robots.txt.
+- Reject partial integers, invalid timeouts and conflicting report options. Honor navigation settings from config and keep the JSON shape unchanged.
+
 ## [0.5.1] - 2026-07-10
 
 ### Added
@@ -150,7 +163,9 @@ no headless browser.
   `--no-probe-assets`, `--verbose`, `--config`, `-v/--version`.
 - **Programmatic API** — `runShipCheck`, `resolveConfig`, and the reporters.
 
-[Unreleased]: https://github.com/alexkolovsky/shipcheck/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/alexkolovsky/shipcheck/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/alexkolovsky/shipcheck/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/alexkolovsky/shipcheck/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/alexkolovsky/shipcheck/compare/v0.1.2...v0.4.0
 [0.1.2]: https://github.com/alexkolovsky/shipcheck/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/alexkolovsky/shipcheck/compare/v0.1.0...v0.1.1

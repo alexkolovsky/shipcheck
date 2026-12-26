@@ -31,8 +31,8 @@ given a custom severity via the `checks` map. The tables below list the
 | `seo.canonical.missing`          | info    | No `<link rel="canonical">`                 |
 | `seo.open_graph.incomplete`      | info    | Missing one of og:title/description/image   |
 | `seo.twitter_card.missing`       | info    | No `<meta name="twitter:card">`             |
-| `seo.robots_txt.missing`         | info    | `/robots.txt` not found (URL scans)         |
-| `seo.sitemap.missing`            | info    | No sitemap found (URL scans)                |
+| `seo.robots_txt.missing`         | info    | `/robots.txt` not found (URL or local root) |
+| `seo.sitemap.missing`            | info    | No sitemap found (URL or local root)        |
 
 A sitemap counts as present when robots.txt declares one via a `Sitemap:`
 directive or `/sitemap.xml` exists. When a probe is blocked (bot filtering,
@@ -73,13 +73,21 @@ scans (see `--no-probe-assets`) or from disk on local scans.
 | `analytics.ga4.duplicate`                  | error   | Same GA4 ID loaded/configured twice       |
 | `analytics.ga4.multiple`                   | info    | Multiple distinct GA4 IDs on the page     |
 | `analytics.gtm.duplicate`                  | error   | Same GTM container included twice         |
-| `analytics.meta_pixel.duplicate`           | error   | Same Meta Pixel `init` called twice       |
+| `analytics.meta_pixel.duplicate`           | error   | Repeated Meta Pixel `init` markup         |
 | `analytics.universal_analytics.deprecated` | warning | Legacy Universal Analytics / `UA-` code   |
 | `analytics.datalayer.multiple_init`        | info    | `dataLayer = [ … ]` reassigned repeatedly |
 | `analytics.debug_script`                   | warning | Dev-server / debug script left in page    |
 
-> Detection is based on the **static HTML**. Tags injected at runtime (e.g. via
-> GTM) are not visible; a `pass` therefore means "no duplicate in page source".
+ShipCheck parses JavaScript in inline script tags and checks Google loader URLs.
+Strings, comments, JSON blocks and noscript fallbacks do not count as tag calls.
+A rendered GTM bootstrap can insert its own loader, so the rendered count uses
+the larger of those two counts per container. This can hide a separate manual
+loader. Custom proxies, external code, dynamic IDs and malformed scripts can
+escape detection. Conditional calls can appear together without running together.
+
+A pass means no repetition was found in the markup. For a store, place a test
+order, reload the confirmation page and check GA4 DebugView and Meta Test Events.
+Compare the GA4 transaction ID and the Meta browser/server event IDs separately.
 
 ## Security
 
@@ -100,14 +108,15 @@ Header checks run for URL scans only (a local build has no response headers).
 
 ## E-commerce (`--ecommerce`)
 
-| Rule ID                               | Default | Meaning                            |
-| ------------------------------------- | ------- | ---------------------------------- |
-| `ecommerce.product_schema.missing`    | warning | No Product JSON-LD structured data |
-| `ecommerce.product_name.missing`      | warning | Product name not found             |
-| `ecommerce.product_price.missing`     | warning | Product price not found            |
-| `ecommerce.availability.missing`      | info    | No availability declared           |
-| `ecommerce.availability.out_of_stock` | info    | Product marked out of stock        |
-| `ecommerce.product_image.missing`     | warning | No product image found             |
-| `ecommerce.add_to_cart.missing`       | warning | No add-to-cart control detected    |
-| `ecommerce.cart_link.missing`         | info    | No cart/checkout link detected     |
+| Rule ID                               | Default | Meaning                                                                                                        |
+| ------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `ecommerce.product_schema.missing`    | warning | No Product JSON-LD structured data                                                                             |
+| `ecommerce.product_name.missing`      | warning | Product name not found                                                                                         |
+| `ecommerce.price_currency.missing`    | warning | Priced JSON-LD offer lacks an uppercase three-letter currency code                                             |
+| `ecommerce.product_price.missing`     | warning | Product price not found                                                                                        |
+| `ecommerce.availability.missing`      | info    | No availability declared                                                                                       |
+| `ecommerce.availability.out_of_stock` | info    | Product marked out of stock                                                                                    |
+| `ecommerce.product_image.missing`     | warning | No product image found                                                                                         |
+| `ecommerce.add_to_cart.missing`       | warning | No add-to-cart control detected (skipped when all offers are unavailable)                                      |
+| `ecommerce.cart_link.missing`         | info    | No cart/checkout link detected                                                                                 |
 | `ecommerce.render_hint`               | info\*  | Page looks client-side rendered and every e-commerce signal is missing — re-run with `--rendered` (not scored) |

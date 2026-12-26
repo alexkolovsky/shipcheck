@@ -1,300 +1,115 @@
 # ShipCheck
 
-> Catch common website launch mistakes before your users do.
+**Catch launch mistakes on a URL or local build.** Find duplicate analytics setup, a product offer missing its currency, or a staging `noindex` that made it to production. Get the evidence and the next fix in one report.
 
-**ShipCheck** is a practical pre-launch checker for web developers. It scans a
-website — or a local build — for the SEO, accessibility, performance, analytics,
-and security mistakes that quietly slip into production, and prints a clear,
-actionable report in one command.
-
-```bash
+```sh
 npx shipcheckit https://example.com
 ```
 
-> **Naming note:** the npm package is **`shipcheckit`** (the name `shipcheck`
-> was already taken by an unrelated tool — `npx shipcheck` runs something
-> else!). Once installed, the command is `shipcheck`, with `shipcheckit` as
-> an alias.
+Use Node.js 20+ and the npm package **`shipcheckit`**. It installs both `shipcheck` and `shipcheckit`. The npm package named `shipcheck` belongs to a different project.
 
-It is **not** trying to replace Lighthouse, axe, or a full security scanner. It
-answers one question well:
+![ShipCheck HTML report showing two GA4 loaders and one config call](docs/report.png)
 
-> _"Did we miss anything obvious before shipping this page?"_
+[Mobile view](docs/mobile.png) · [Rule reference](docs/checks.md) · [Configuration](docs/configuration.md) · [CI examples](docs/github-action.md) · [Markdown sample](examples/ecommerce-report.md)
 
-```txt
-ShipCheck report for https://example.com/
+## Try the report
 
-SEO
-✅ Title exists — Example Domain
-⚠️  Meta description is missing
-✅ One H1 found
-✅ Page is indexable (no noindex)
+HTML is in the current source and has not shipped in npm 0.5.1. From a checkout of this version, run
 
-Accessibility
-✅ Document language set (lang="en")
-⚠️  2 image(s) missing alt text
+```sh
+npm ci
+npm run build
+node dist/cli.js examples/store.html --ecommerce --report html --output report.html
+```
 
+Open `report.html` offline. Filter by category, expand a check to see the selector or tag evidence, or print the filtered checks with details. The screenshot uses the same [synthetic product](examples/store.html) served over local HTTP, so it also shows header checks.
+
+Here is an excerpt from `node dist/cli.js examples/store.html --ecommerce` on disk.
+
+```text
 Analytics
-❌ Duplicate GA4 tag detected — G-ABCDE12345 (loaded 2×, configured 1×)
-✅ No duplicate GTM container detected
+❌ Repeated GA4 setup for one measurement ID — G-STUDIO01 (loaders 2×, config calls 1×)
+     ↳ Check theme and GTM ownership. Keep one setup and trace a test order in GA4 DebugView.
 
-Security
-⚠️  Missing Content-Security-Policy header
-✅ HTTPS is enabled
+E-Commerce
+✅ Product JSON-LD schema found
+✅ Product name is present — Field journal
+✅ Product price is present
+⚠️  Offer lacks a three-letter currency code
+     ↳ Set priceCurrency on the offer and compare it with the currency shown at checkout.
+✅ Product availability is declared
+✅ Product image is present
+✅ Add-to-cart control found
+✅ Cart or checkout link found
 
-3 passed · 1 errors · 5 warnings · 5 info
-Score: 73/100
+14 passed · 1 error · 1 warning · 5 info
+Score: 81/100
+Next: Check theme and GTM ownership. Keep one setup and trace a test order in GA4 DebugView. (analytics.ga4.duplicate)
+Tag markup only. Confirm event delivery with a test order.
 ```
 
-## Why ShipCheck?
+## Check a storefront
 
-Before launching, developers usually need to check a lot of small-but-important
-things — and they're scattered across browser extensions, manual QA checklists,
-and production debugging sessions:
-
-- Is the `<title>` present and the meta description filled in?
-- Are images missing `alt` text or blowing up the page weight?
-- Is **GA4 loaded twice**? Is **GTM duplicated**? Is the **Meta Pixel** firing
-  twice?
-- Is `noindex` accidentally left on?
-- Are the security headers (CSP, HSTS, X-Frame-Options…) in place?
-
-ShipCheck turns those checks into one repeatable command. Its strongest angle is
-**analytics duplicate detection** — the kind of mistake most other audit tools
-don't look for, but which quietly corrupts your conversion numbers.
-
-## Installation
-
-Run it directly with `npx` (no install):
-
-```bash
-npx shipcheckit https://example.com
-```
-
-Or install it globally / as a dev dependency:
-
-```bash
-npm install -g shipcheckit
-# or
+```sh
 npm install --save-dev shipcheckit
+npx shipcheckit ./dist --fail-on error
+npx shipcheckit ./dist/products/journal.html --ecommerce --json
+npx shipcheckit https://example.com --report markdown --output review.md
 ```
 
-Once installed, the command is `shipcheck` — `shipcheckit` works too, so
-whichever name you remember is fine. The examples below use `shipcheck`.
+With the HTML-capable version installed, use `shipcheck https://example.com --report html --output report.html`. Review URLs, local paths and evidence before sharing any report.
 
-Requires **Node.js 20+**. ShipCheck is a fast, static analyzer (`fetch` +
-[cheerio](https://cheerio.js.org/)) — no headless browser to download.
+- **Before deployment** check one HTML file or a directory's `index.html`. Local scans stay offline. Use `--ecommerce` on a product detail page to inspect Product JSON-LD, name, price, currency, availability, images and cart controls.
+- **On staging** check the HTTP response, HTTPS, security headers, metadata, crawl directives, accessible names, image sizes and script weight. `--no-probe-assets` skips asset sizing. Use `--timeout 15000`, `--user-agent` and `--verbose` to diagnose network differences.
+- **After hydration** install `npm i -D playwright` alongside ShipCheck, run `npx playwright install chromium` and add `--rendered --wait-until load` to a URL scan. Only render trusted targets. This executes page scripts in Chromium.
+- **At checkout** inspect repeated GA4 config calls, GTM loaders, Meta Pixel initializers and dataLayer resets. A repeated declaration is a reason to trace a test purchase. Consent, conditional code and external scripts can change which tags actually fire.
 
-## Usage
-
-```bash
-# Scan a live URL
-shipcheck https://example.com
-
-# Scan a local build directory (looks for index.html) or a single file
-shipcheck ./dist
-shipcheck ./dist/index.html
-
-# Machine-readable output
-shipcheck https://example.com --json
-
-# Markdown report saved to a file (great for CI artifacts / PR comments)
-shipcheck https://example.com --report markdown --output shipcheck-report.md
-
-# Product-page checks
-shipcheck https://example.com/products/shoe --ecommerce
-
-# Fail the command (exit 1) when problems are found — for CI
-shipcheck https://example.com --fail-on error
-```
-
-### Options
-
-| Option              | Description                                                                      |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `--json`            | Output a JSON report (shorthand for `--report json`)                             |
-| `--report <type>`   | `terminal` (default), `json`, or `markdown`                                      |
-| `--output <path>`   | Write the report to a file instead of stdout                                     |
-| `--ecommerce`       | Enable e-commerce product checks                                                 |
-| `--fail-on <level>` | Exit `1` when issues at this level exist: `warning`/`error`                      |
-| `--min-score <n>`   | Exit `1` when the score is below `n` (0–100)                                     |
-| `--timeout <ms>`    | Per-request network timeout (default `15000`)                                    |
-| `--config <path>`   | Path to a `shipcheck.config.json` file                                           |
-| `--rendered`        | Load the page in a headless browser before checking (see below)                  |
-| `--wait-until <e>`  | With `--rendered`: `load` (default), `domcontentloaded`, `networkidle`, `commit` |
-| `--user-agent <ua>` | Override the `User-Agent` header (some servers vary their response by UA)        |
-| `--no-probe-assets` | Skip network probing of asset sizes (faster URL scans)                           |
-| `--verbose`         | Print verbose debug output to stderr                                             |
-| `-v, --version`     | Show version                                                                     |
-| `--help`            | Show help                                                                        |
-
-### Exit codes
-
-- `0` — the scan completed (default; use `--fail-on` / `--min-score` to change this).
-- `1` — a network/runtime error, issues met your `--fail-on` threshold, or the
-  score fell below `--min-score`.
-
-## What it checks
-
-Checks are grouped into categories. See [`docs/checks.md`](docs/checks.md)
-for the full list of rule IDs and severities.
-
-- **HTTP** — the page responds successfully (a 4xx/5xx page is flagged as an
-  error, since every other finding would describe the error page).
-- **SEO** — title, meta description, H1s, canonical, accidental `noindex`, Open
-  Graph / Twitter cards, robots.txt & sitemap.xml.
-- **Accessibility** — `html[lang]`, image `alt`, button/link/input accessible
-  names, empty headings, heading order.
-- **Performance** — oversized images, missing image dimensions, script count,
-  third-party domain sprawl, total JS/CSS weight, missing compression.
-- **Analytics** — duplicate **GA4**, **GTM**, and **Meta Pixel**; deprecated
-  Universal Analytics; risky `dataLayer` re-init; stray dev/debug scripts.
-- **Security** — HTTPS, HSTS, CSP, `X-Content-Type-Options`, `Referrer-Policy`,
-  `Permissions-Policy`, clickjacking protection, mixed content, exposed source
-  maps.
-- **E-commerce** (`--ecommerce`) — Product JSON-LD, name, price, availability,
-  image, add-to-cart control, cart/checkout link.
-
-> ShipCheck reports **risks**, not guarantees. By default it reads the static
-> HTML, so tags injected later by GTM or client-side frameworks won't be seen —
-> "no duplicate GA4 detected" means _in the page source_. To check the rendered
-> DOM instead, use [`--rendered`](#rendered-mode).
-
-### Rendered mode
-
-By default ShipCheck is a fast static analyzer and only sees the HTML as
-transferred. For single-page apps and pages that inject tags, meta, or content
-after hydration, pass `--rendered` to load the page in a headless browser and
-check the **post-JavaScript DOM**:
-
-```bash
-shipcheck https://example.com --rendered
-# give late-loading scripts (analytics, etc.) more time to appear:
-shipcheck https://example.com --rendered --wait-until networkidle
-```
-
-Rendered mode uses [Playwright](https://playwright.dev/), which is an **optional
-peer dependency** — the default install stays lightweight. Install it once to use
-`--rendered`:
-
-```bash
-npm i -D playwright
-npx playwright install chromium
-```
-
-Everything else works the same; the report is just computed against the rendered
-DOM (and notes `Mode: rendered`).
-
-## Reports
-
-- **Terminal** (default) — grouped, colored, with fix suggestions.
-- **JSON** (`--json`) — stable schema for scripting; see below.
-- **Markdown** (`--report markdown`) — see
-  [`examples/basic-report.md`](examples/basic-report.md).
-
-```json
-{
-  "target": "https://example.com",
-  "score": 76,
-  "summary": { "errors": 2, "warnings": 5, "info": 3, "passes": 12 },
-  "issues": [
-    {
-      "id": "seo.meta_description.missing",
-      "title": "Meta description is missing",
-      "severity": "warning",
-      "category": "seo",
-      "url": "https://example.com",
-      "suggestion": "Add a concise meta description of about 50–160 characters."
-    }
-  ]
-}
-```
-
-## Scoring
-
-The score starts at `100` and subtracts per issue: **error −10**, **warning −4**,
-**info −1** (floored at `0`). The score is a quick signal — the real value is the
-issue list and its suggestions.
-
-## Configuration
-
-Configuration is optional; the defaults are sensible. Drop a
-`shipcheck.config.json` next to your project (or point at one with `--config`):
-
-```json
-{
-  "thresholds": { "maxImageKb": 500, "maxJsKb": 500, "maxCssKb": 250 },
-  "checks": { "security.csp.missing": "error" },
-  "ignore": ["seo.open_graph.incomplete"]
-}
-```
-
-See [`docs/configuration.md`](docs/configuration.md) for all keys.
+ShipCheck scans one page. `--max-pages` is reserved. Sizes are estimates and checks cannot establish accessibility compliance, security, or conversion counts.
 
 ## GitHub Actions
 
+After installing `shipcheckit` as a dev dependency, commit the lockfile. In a Node 22 job after checkout, add
+
 ```yaml
-name: ShipCheck
-on: pull_request
-jobs:
-  shipcheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: npx shipcheckit https://staging.example.com --fail-on error
+- run: npm ci
+- run: npm run build
+- run: npx shipcheckit ./dist --fail-on error --min-score 80 --report markdown --output review.md
+- uses: actions/upload-artifact@v4
+  if: always()
+  with:
+    name: launch-review
+    path: review.md
 ```
 
-More recipes (build-dir scanning, Markdown artifacts) in
-[`docs/github-action.md`](docs/github-action.md).
+Exit **0** means the scan completed and met any configured gates. Exit **1** means a scan or usage failure, a score below `--min-score`, or a finding at or above `--fail-on warning|error`. Findings alone do not fail the default command.
 
-## Programmatic API
+The score starts at 100 and deducts 10 per error, 4 per warning and 1 per scored info, down to zero. The [checks table](docs/checks.md) marks exemptions. Use `--config` to supply a JSON file with project thresholds, ignored IDs or severity overrides.
 
-```ts
-import { runShipCheck, resolveConfig, renderJson } from 'shipcheckit';
+## Use from Node
 
-const report = await runShipCheck('https://example.com', {
-  config: resolveConfig(),
-});
+```js
+import { resolveConfig, runShipCheck, renderHtml, renderJson } from 'shipcheckit';
 
-console.log(report.score, report.summary);
-console.log(renderJson(report));
+const report = await runShipCheck('./dist', { config: resolveConfig({ ecommerce: true }) });
+const html = renderHtml(report);
+const json = renderJson(report);
 ```
+
+`--json` and `--report json` emit `target`, `finalUrl`, `rendered`, `score`, `summary` and `issues`. The full API report also contains passing `results`.
+
+## Which tool should I run?
+
+| Question                                                      | Tool                                                                           |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Did the build ship two GA4 loaders or omit an offer currency? | ShipCheck on a file or URL                                                     |
+| How does a page perform in a browser audit?                   | [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview)            |
+| How can I automate dedicated accessibility tests?             | [axe-core](https://github.com/dequelabs/axe-core)                              |
+| Which Google tags fired during my test session?               | [Tag Assistant](https://support.google.com/tagassistant/answer/10039345?hl=en) |
+
+Already have test orders and event payloads? [Checkout Inspector](https://github.com/alexkolovsky/checkout-inspector) compares them locally.
 
 ## Contributing
 
-Adding a check is intentionally small — each rule is independent:
+Found a false positive? Include a minimal, redacted HTML fixture, the command and expected rule ID. See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and the rule API. [MIT](LICENSE).
 
-```ts
-import type { ShipCheckRule } from 'shipcheckit';
-
-export const myRule: ShipCheckRule = {
-  id: 'seo.example',
-  category: 'seo',
-  run(ctx) {
-    const ok = ctx.document('meta[name="example"]').length > 0;
-    return ok
-      ? [{ id: 'seo.example.present', title: 'Example tag present', status: 'pass' }]
-      : [{ id: 'seo.example.missing', title: 'Example tag missing', status: 'warning' }];
-  },
-};
-```
-
-```bash
-npm install
-npm test          # vitest
-npm run lint      # eslint
-npm run typecheck # tsc --noEmit
-npm run build     # tsup
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide — project layout, how to
-add a check, rule-ID conventions, and the PR checklist. Changes are tracked in
-[CHANGELOG.md](CHANGELOG.md).
-
-## Status
-
-ShipCheck is in early development (`v0.1`). Feedback and issues welcome.
-
-## License
-
-[MIT](LICENSE)
+Built by [Alex Kolovskiy](https://kolovsky.dev/), a lead software engineer working on ecommerce and payments. [Discuss a checkout or tracking issue](https://kolovsky.dev/contact/?utm_source=github&utm_medium=referral&utm_campaign=shipcheck).

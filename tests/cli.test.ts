@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const rootDir = fileURLToPath(new URL('..', import.meta.url));
-const tsxBin = path.join(rootDir, 'node_modules', '.bin', 'tsx');
+
 const cliPath = path.join(rootDir, 'src', 'cli.ts');
 const siteDir = fileURLToPath(new URL('./fixtures/site', import.meta.url));
 
@@ -19,8 +19,8 @@ interface CliResult {
 function runCli(args: string[]): Promise<CliResult> {
   return new Promise((resolve) => {
     execFile(
-      tsxBin,
-      [cliPath, ...args],
+      process.execPath,
+      ['--import', 'tsx', cliPath, ...args],
       { cwd: rootDir, timeout: 30_000 },
       (error, stdout, stderr) => {
         resolve({ code: error && 'code' in error ? Number(error.code) : 0, stdout, stderr });
@@ -96,3 +96,19 @@ describe('CLI (end to end, offline)', () => {
     expect(stderr).toContain('Path not found');
   });
 }, 60_000);
+it.each([
+  ['--timeout', '0'],
+  ['--min-score', '80abc'],
+  ['--min-score', '20.5'],
+  ['--json', '--report', 'html'],
+  ['--wait-until', 'never'],
+])('rejects invalid %s arguments', async (...args) => {
+  const result = await runCli([siteDir, ...args]);
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain(args[0]);
+});
+it('emits a complete HTML report even when the CI gate fails', async () => {
+  const result = await runCli([siteDir, '--report', 'html', '--fail-on', 'warning']);
+  expect(result.code).toBe(1);
+  expect(result.stdout.trim().endsWith('</html>')).toBe(true);
+});

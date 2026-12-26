@@ -94,3 +94,31 @@ describe('Analytics checks', () => {
     );
   });
 });
+
+it('ignores examples, inert script blocks, comments, strings and unrelated hosts', async () => {
+  expect(await runRules(analyticsRules, makeContext({ html: fixture('tag-noise.html') }))).toEqual(
+    [],
+  );
+});
+it('uses exact loader IDs and supports reordered query parameters', async () => {
+  const html = ['G-XYZ', 'G-XYZ1', 'G-XYZ1']
+    .map((id) => `<script src="//www.googletagmanager.com/gtag/js?l=layer&amp;id=${id}"></script>`)
+    .join('');
+  const results = await runRules(analyticsRules, makeContext({ html }));
+  expect(results.filter((r) => r.id === 'analytics.ga4.duplicate').map((r) => r.evidence)).toEqual([
+    'G-XYZ1 (loaders 2×, config calls 0×)',
+  ]);
+});
+it('counts config calls separately from loaders', async () => {
+  const html = `<script>window.gtag('config','G-TEST');gtag('config','G-TEST')</script>`;
+  expect(
+    byId(await runRules(analyticsRules, makeContext({ html })), 'analytics.ga4.duplicate')
+      ?.evidence,
+  ).toContain('loaders 0×');
+});
+it('allows a rendered GTM bootstrap to insert its own loader', async () => {
+  const html = `<script>(function(){})(window,document,'script','dataLayer','GTM-ABC')</script><script src="//www.googletagmanager.com/gtm.js?id=GTM-ABC"></script>`;
+  expect(ids(await runRules(analyticsRules, makeContext({ html, rendered: true })))).toEqual([
+    'analytics.gtm.ok',
+  ]);
+});

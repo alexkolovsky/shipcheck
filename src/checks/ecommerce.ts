@@ -48,17 +48,35 @@ function offersOf(product: JsonObject | undefined): JsonObject[] {
   return isObject(offers) ? [offers] : [];
 }
 
+function isPrice(value: unknown): boolean {
+  return typeof value === 'number'
+    ? Number.isFinite(value) && value >= 0
+    : typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value.trim());
+}
+
 function hasPrice(ctx: ShipCheckContext, product: JsonObject | undefined): boolean {
   for (const offer of offersOf(product)) {
-    if (offer.price || offer.lowPrice) return true;
+    if (isPrice(offer.price) || isPrice(offer.lowPrice)) return true;
     const spec = offer.priceSpecification;
-    if (isObject(spec) && spec.price) return true;
+    if (isObject(spec) && isPrice(spec.price)) return true;
   }
   const $ = ctx.document;
   if (collapse($('meta[property="product:price:amount"]').attr('content'))) return true;
   if (collapse($('meta[property="og:price:amount"]').attr('content'))) return true;
   if ($('[itemprop="price"]').length > 0) return true;
   return false;
+}
+
+function unavailable(product: JsonObject | undefined): boolean {
+  const offers = offersOf(product);
+  return (
+    offers.length > 0 &&
+    offers.every(
+      (o) =>
+        typeof o.availability === 'string' &&
+        /(?:^|\/)(outofstock|soldout|discontinued)$/i.test(o.availability),
+    )
+  );
 }
 
 function availabilityOf(product: JsonObject | undefined): string | undefined {
@@ -138,7 +156,8 @@ const productRule: ShipCheckRule = {
     } else {
       results.push(
         warn('ecommerce.product_schema.missing', 'No Product structured data (JSON-LD) found', {
-          suggestion: 'Add schema.org Product JSON-LD so search engines show rich results.',
+          suggestion:
+            'Add schema.org Product JSON-LD to help search engines understand this product.',
         }),
       );
     }
@@ -173,10 +192,28 @@ const productRule: ShipCheckRule = {
       );
     }
 
+    const missingCurrency = offersOf(product).some(
+      (offer) =>
+        (isPrice(offer.price) || isPrice(offer.lowPrice)) &&
+        !(typeof offer.priceCurrency === 'string' && /^[A-Z]{3}$/.test(offer.priceCurrency)) &&
+        !(
+          isObject(offer.priceSpecification) &&
+          typeof offer.priceSpecification.priceCurrency === 'string' &&
+          /^[A-Z]{3}$/.test(offer.priceSpecification.priceCurrency)
+        ),
+    );
+    if (missingCurrency)
+      results.push(
+        warn('ecommerce.price_currency.missing', 'Offer lacks a three-letter currency code', {
+          suggestion:
+            'Set priceCurrency on the offer and compare it with the currency shown at checkout.',
+        }),
+      );
+
     // Availability
     const availability = availabilityOf(product);
     if (availability) {
-      if (/outofstock|soldout/i.test(availability)) {
+      if (unavailable(product)) {
         results.push(
           info('ecommerce.availability.out_of_stock', 'Product is marked out of stock', {
             evidence: truncate(availability),
@@ -214,6 +251,7 @@ const addToCartRule: ShipCheckRule = {
   id: 'ecommerce.add_to_cart',
   category: 'ecommerce',
   run(ctx) {
+    if (unavailable(findProduct(ctx))) return [];
     if (hasAddToCart(ctx)) {
       return [pass('ecommerce.add_to_cart.present', 'Add-to-cart control found')];
     }
