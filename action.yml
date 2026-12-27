@@ -1,0 +1,48 @@
+name: ShipCheck launch review
+description: Inspect a trusted page or build, save an offline report and enforce launch criteria.
+branding:
+  icon: check-circle
+  color: green
+inputs:
+  target:
+    description: Workspace HTML file, build directory with index.html, or trusted HTTP(S) URL
+    required: true
+  ecommerce:
+    description: Enable product markup checks (true or false)
+    default: 'false'
+  fail-on:
+    description: Fail on error, warning (includes errors), or none (score gate still applies)
+    default: error
+  min-score:
+    description: Optional minimum passing score, an integer from 0 to 100
+    default: ''
+outputs:
+  score:
+    description: Score out of 100
+    value: ${{ steps.scan.outputs.score }}
+  errors:
+    description: Number of errors
+    value: ${{ steps.scan.outputs.errors }}
+  warnings:
+    description: Number of warnings
+    value: ${{ steps.scan.outputs.warnings }}
+  report-path:
+    description: Absolute path to this scan's HTML report in runner temp
+    value: ${{ steps.scan.outputs.report-path }}
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        SHIPCHECK_ACTION_PATH: ${{ github.action_path }}
+        SHIPCHECK_TARGET: ${{ inputs.target }}
+        SHIPCHECK_ECOMMERCE: ${{ inputs.ecommerce }}
+        SHIPCHECK_FAIL_ON: ${{ inputs.fail-on }}
+        SHIPCHECK_MIN_SCORE: ${{ inputs.min-score }}
+      run: node "$SHIPCHECK_ACTION_PATH/action/run.mjs"
+    - if: steps.scan.outputs.failed == 'true'
+      shell: bash
+      run: |
+        echo "::error::ShipCheck quality gate failed. See the job summary and HTML report."
+        exit 1

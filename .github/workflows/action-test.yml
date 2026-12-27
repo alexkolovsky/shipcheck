@@ -1,0 +1,68 @@
+name: ShipCheck Action
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: action/package-lock.json
+      - name: Test from a separate consumer workspace
+        run: node --test action/run.test.mjs
+      - name: Check the original sample (expected to fail)
+        id: original
+        uses: ./
+        continue-on-error: true
+        with:
+          target: examples/store.html
+          ecommerce: 'true'
+      - name: Preserve the failed scan for review
+        if: always() && steps.original.outputs.report-path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-review
+          path: ${{ steps.original.outputs.report-path }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Apply the two fixture fixes
+        run: |
+          mkdir "fixed build"
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from 'node:fs';
+          import { fixed } from './action/fixtures.mjs';
+          writeFileSync('fixed build/index.html', fixed);
+          NODE
+      - name: Check the fixed sample
+        id: fixed
+        uses: ./
+        with:
+          target: fixed build
+          ecommerce: 'true'
+          min-score: '95'
+      - name: Assert both outcomes and distinct reports
+        env:
+          RESULT: ${{ steps.original.outcome }}
+          BEFORE: ${{ steps.original.outputs.score }}/${{ steps.original.outputs.errors }}/${{ steps.original.outputs.warnings }}
+          AFTER: ${{ steps.fixed.outputs.score }}/${{ steps.fixed.outputs.errors }}/${{ steps.fixed.outputs.warnings }}
+          ORIGINAL: ${{ steps.original.outputs.report-path }}
+          FIXED: ${{ steps.fixed.outputs.report-path }}
+        run: |
+          test "$RESULT" = failure
+          test "$BEFORE" = 81/1/1
+          test "$AFTER" = 95/0/0
+          test "$ORIGINAL" != "$FIXED"
+          grep -q 'analytics.ga4.duplicate' "$ORIGINAL"
+          test -s "$FIXED"
