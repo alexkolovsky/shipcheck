@@ -4,6 +4,10 @@ Thanks for your interest in improving ShipCheck! It's a small, focused CLI, and
 contributions — especially new checks and false-positive fixes — are very
 welcome.
 
+Start with a small, synthetic HTML example. Include the rule ID and the expected outcome, and cover a similar page that should stay quiet. Please remove private URLs, tokens and customer details from examples and reports.
+
+For changes to the sample or reporter, [run the four scans and browser tests](docs/demo.md). Generated reports stay out of Git.
+
 ## Guiding principle
 
 ShipCheck optimizes for being **useful in 60 seconds** and **quiet on false
@@ -21,7 +25,7 @@ prefer to skip ambiguous cases rather than flag them.
 ```bash
 git clone https://github.com/alexkolovsky/shipcheck.git
 cd shipcheck
-npm install
+npm ci
 ```
 
 Run the CLI straight from source against any target:

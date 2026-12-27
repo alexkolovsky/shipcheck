@@ -1,14 +1,20 @@
 # ShipCheck
 
-**Catch launch mistakes on a URL or local build.** Find duplicate analytics setup, a product offer missing its currency, or a staging `noindex` that made it to production. Get the evidence and the next fix in one report.
+[![CI](https://github.com/alexkolovsky/shipcheck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alexkolovsky/shipcheck/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/shipcheckit)](https://www.npmjs.com/package/shipcheckit) [![MIT](https://img.shields.io/badge/license-MIT-103e32)](LICENSE)
+
+**Two GA4 loaders. One config call.** ShipCheck finds duplicate tags, missing offer currency and other launch mistakes in a local build or URL. Open the HTML report to see the evidence and what to fix. Verify actual event delivery with a test order.
+
+With Node.js 20+ and an index.html in `./dist`, run
 
 ```sh
-npx shipcheckit https://example.com
+npx shipcheckit@0.6.0 ./dist --ecommerce --report html --output launch.html
 ```
 
-Use Node.js 20+ and the npm package **`shipcheckit`**. It installs both `shipcheck` and `shipcheckit`. The npm package named `shipcheck` belongs to a different project.
+[Try both fixes in the interactive sample](docs/demo.md) · [See the scan after both fixes](docs/after.png) · [Open the original HTML report screenshot](docs/report.png)
 
-![ShipCheck HTML report showing two GA4 loaders and one config call](docs/report.png)
+[![Sample store with two GA4 loaders, one config call and a missing offer currency. Score 81 out of 100.](docs/before.png)](docs/demo.md)
+
+For a public site, try `npx shipcheckit https://example.com`. Use the npm package **`shipcheckit`**. It installs both `shipcheck` and `shipcheckit`. The npm package named `shipcheck` belongs to a different project.
 
 [Mobile view](docs/mobile.png) · [Rule reference](docs/checks.md) · [Configuration](docs/configuration.md) · [CI examples](docs/github-action.md) · [Markdown sample](examples/ecommerce-report.md)
 
@@ -28,7 +34,7 @@ npm run build
 node dist/cli.js examples/store.html --ecommerce --report html --output report.html
 ```
 
-Open `report.html` offline. Filter by category, expand a check to see the selector or tag evidence, or print the filtered checks with details. The screenshot uses the same [synthetic product](examples/store.html) served over local HTTP, so it also shows header checks.
+Open `report.html` offline. Filter by category, expand a check to see the selector or tag evidence, or print the filtered checks with details. The [original report screenshot](docs/report.png) uses the same [synthetic product](examples/store.html) served over local HTTP, so it also shows header checks.
 
 Here is an excerpt from `node dist/cli.js examples/store.html --ecommerce` on disk.
 

@@ -12,3 +12,5 @@ shipcheck-report.*
 SHIPCHECK_PROJECT_PLAN.md
 NEXT_STEPS.md
 docs/dogfood-*.md
+# Generated Pages artifact
+.site/
