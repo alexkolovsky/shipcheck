@@ -74,7 +74,9 @@ ShipCheck scans one page. `--max-pages` is reserved. Sizes are estimates and che
 
 ## GitHub Actions
 
-After installing `shipcheckit` as a dev dependency, commit the lockfile. In a Node 22 job after checkout, add
+The [composite Action](docs/github-action.md) scans a trusted build once, adds a job summary and exposes the HTML report path even when the quality gate fails. See the [self-test workflow](.github/workflows/action-test.yml) for passing and failing examples.
+
+Prefer the CLI? After installing `shipcheckit` as a dev dependency, commit the lockfile. In a Node 22 job after checkout, add
 
 ```yaml
 - run: npm ci

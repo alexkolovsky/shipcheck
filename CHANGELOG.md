@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Composite GitHub Action with a job summary, severity and score gates, and an offline report available on gate failure.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
