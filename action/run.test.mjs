@@ -89,7 +89,7 @@ async function invoke(
   assert(!html.includes(workspace));
   assert(
     note.includes(
-      `Score ${values.score}/100 · ${values.errors} errors · ${values.warnings} warnings`,
+      `Score ${values.score}/100 · Errors ${values.errors} · Warnings ${values.warnings}`,
     ),
   );
   assert(note.includes(values.failed === 'true' ? 'Failed' : 'Passed'));
@@ -107,6 +107,10 @@ test('both fixes meet the default gate and exact score threshold', async () => {
 });
 test('a gated build with spaces still produces the report and summary', async () => {
   assert.deepEqual(await invoke(), ['81', '1', '1', 'true']);
+});
+test('product checks stay off when ecommerce is false', async () => {
+  const [, errors, warnings, failed] = await invoke({ target: 'warning', ecommerce: 'false' });
+  assert.deepEqual([errors, warnings, failed], ['0', '0', 'false']);
 });
 test('warning-only scan passes error and fails warning', async () => {
   assert.deepEqual(await invoke({ target: 'warning' }), ['91', '0', '1', 'false']);

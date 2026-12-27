@@ -117,15 +117,15 @@ try {
   stage = 'Scan failed. Check Node, npm registry access and target availability.';
   const { score, errors, warnings, html } = await scan(input, ecommerce);
   const reasons = [];
-  if (severity !== 'none' && errors) reasons.push('errors found');
-  if (severity === 'warning' && warnings) reasons.push('warnings found');
+  if (severity !== 'none' && errors) reasons.push('error threshold reached');
+  if (severity === 'warning' && warnings) reasons.push('warning threshold reached');
   if (minimum !== null && score < minimum) reasons.push(`score below ${minimum}`);
   stage = 'Could not save the report or write GitHub step files.';
   const dir = await mkdtemp(join(env.RUNNER_TEMP, 'shipcheck-report-'));
   const file = join(dir, 'launch.html');
   await writeFile(file, html, { flag: 'wx' });
   // Only numbers and validated policy values belong in the job log and summary.
-  const result = `Score ${score}/100 · ${errors} errors · ${warnings} warnings`;
+  const result = `Score ${score}/100 · Errors ${errors} · Warnings ${warnings}`;
   const gate = reasons.length ? 'Failed — ' + reasons.join(', ') : 'Passed';
   process.stdout.write(`${result} · ${gate}\n`);
   await appendFile(
