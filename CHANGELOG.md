@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Check for missing currency when a JSON-LD offer specifies its price only in `priceSpecification.price`, including zero.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

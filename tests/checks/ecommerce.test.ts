@@ -65,3 +65,27 @@ it('accepts zero prices and skips the cart control for sold-out offers', async (
   expect(byId(results, 'ecommerce.price_currency.missing')?.status).toBe('warning');
   expect(byId(results, 'ecommerce.add_to_cart.missing')).toBeUndefined();
 });
+
+describe('JSON-LD offer currency', () => {
+  it.each([
+    { price: 0, expected: 'warning' },
+    { price: '24.00', nestedCurrency: 'US', expected: 'warning' },
+    { price: 24, nestedCurrency: 'USD', expected: undefined },
+    { price: 24, offerCurrency: 'EUR', expected: undefined },
+    { price: 'unknown', expected: undefined },
+  ])(
+    'checks nested price specifications %#',
+    async ({ price, nestedCurrency, offerCurrency, expected }) => {
+      const priceSpecification = {
+        '@type': 'UnitPriceSpecification',
+        price,
+        priceCurrency: nestedCurrency,
+      };
+      const offers = { '@type': 'Offer', priceSpecification, priceCurrency: offerCurrency };
+      const product = { '@type': 'Product', offers };
+      const html = `<script type="application/ld+json">${JSON.stringify(product)}</script>`;
+      const results = await runRules(ecommerceRules, makeContext({ html }));
+      expect(byId(results, 'ecommerce.price_currency.missing')?.status).toBe(expected);
+    },
+  );
+});
