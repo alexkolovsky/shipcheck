@@ -112,7 +112,7 @@ Header checks run for URL scans only (a local build has no response headers).
 | ------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
 | `ecommerce.product_schema.missing`    | warning | No Product JSON-LD structured data                                                                             |
 | `ecommerce.product_name.missing`      | warning | Product name not found                                                                                         |
-| `ecommerce.price_currency.missing`    | warning | Priced JSON-LD offer lacks an uppercase three-letter currency code                                             |
+| `ecommerce.price_currency.missing`    | warning | Missing uppercase three-letter currency for an offer priced via price, lowPrice or priceSpecification.price    |
 | `ecommerce.product_price.missing`     | warning | Product price not found                                                                                        |
 | `ecommerce.availability.missing`      | info    | No availability declared                                                                                       |
 | `ecommerce.availability.out_of_stock` | info    | Product marked out of stock                                                                                    |

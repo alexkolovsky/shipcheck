@@ -54,12 +54,13 @@ function isPrice(value: unknown): boolean {
     : typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value.trim());
 }
 
+function hasOfferPrice(offer: JsonObject): boolean {
+  const spec = offer.priceSpecification;
+  return isPrice(offer.price) || isPrice(offer.lowPrice) || (isObject(spec) && isPrice(spec.price));
+}
+
 function hasPrice(ctx: ShipCheckContext, product: JsonObject | undefined): boolean {
-  for (const offer of offersOf(product)) {
-    if (isPrice(offer.price) || isPrice(offer.lowPrice)) return true;
-    const spec = offer.priceSpecification;
-    if (isObject(spec) && isPrice(spec.price)) return true;
-  }
+  if (offersOf(product).some(hasOfferPrice)) return true;
   const $ = ctx.document;
   if (collapse($('meta[property="product:price:amount"]').attr('content'))) return true;
   if (collapse($('meta[property="og:price:amount"]').attr('content'))) return true;
@@ -194,7 +195,7 @@ const productRule: ShipCheckRule = {
 
     const missingCurrency = offersOf(product).some(
       (offer) =>
-        (isPrice(offer.price) || isPrice(offer.lowPrice)) &&
+        hasOfferPrice(offer) &&
         !(typeof offer.priceCurrency === 'string' && /^[A-Z]{3}$/.test(offer.priceCurrency)) &&
         !(
           isObject(offer.priceSpecification) &&
