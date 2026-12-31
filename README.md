@@ -118,4 +118,4 @@ Already have test orders and event payloads? [Checkout Inspector](https://github
 
 Found a false positive? Include a minimal, redacted HTML fixture, the command and expected rule ID. See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and the rule API. [MIT](LICENSE).
 
-Built by [Alex Kolovskiy](https://kolovsky.dev/), a lead software engineer working on ecommerce and payments. [Discuss a checkout or tracking issue](https://kolovsky.dev/contact/?utm_source=github&utm_medium=referral&utm_campaign=shipcheck).
+Built by [Alex Kolovskiy](https://kolovskiy.com/), an ecommerce engineer working on checkout and payments. [Discuss a checkout or tracking issue](https://kolovskiy.com/contact/?utm_source=github&utm_medium=referral&utm_campaign=shipcheck).

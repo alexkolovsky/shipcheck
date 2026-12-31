@@ -4,7 +4,7 @@
   "description": "Pre-launch website checks for SEO, accessibility, performance, security, ecommerce and duplicate analytics tags. Export offline HTML, Markdown or JSON.",
   "type": "module",
   "license": "MIT",
-  "author": "Alexander Kolovsky",
+  "author": "Alex Kolovskiy (https://kolovskiy.com/)",
   "homepage": "https://github.com/alexkolovsky/shipcheck#readme",
   "repository": {
     "type": "git",
